@@ -1,0 +1,84 @@
+# pr-skeptic
+
+A pull request review skill for AI coding agents that doubts its own findings before it shows them to you.
+
+It works in two passes. The first lists everything that looks wrong. The second tries to disprove each item against the code. What survives must quote the real lines that prove it, and a script checks that those lines exist. A finding with a made-up quote is held back.
+
+**Status: early version.** Reviewing is tested on real pull requests. Posting comments to GitHub and the GitHub Actions workflow have not been tested on a live repo yet, so try those on a test repo first.
+
+## What you get
+
+- A merge verdict: ready, fix first, or needs a decision
+- Findings by severity, each with what triggers it, what goes wrong and how to fix it
+- A before and after comparison of behaviour, and up to three recommendations
+- Reviews of several PRs at once, with a check for PRs that affect each other and a merge order
+- Re-checks of earlier findings after fixes
+- Inline comments on GitHub, only when you ask. It never approves or blocks a PR.
+
+## Install
+
+You need git and Node 18.3 or newer. Reviewing GitHub PRs also needs the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`.
+
+For Claude Code on macOS, Linux or Git Bash:
+
+```bash
+git clone https://github.com/cKumar-pun/pr-skeptic.git
+mkdir -p ~/.claude/skills
+cp -r pr-skeptic/pr-review ~/.claude/skills/
+```
+
+In PowerShell:
+
+```powershell
+git clone https://github.com/cKumar-pun/pr-skeptic.git
+New-Item -ItemType Directory -Force "$HOME\.claude\skills"
+Copy-Item -Recurse -Force pr-skeptic\pr-review "$HOME\.claude\skills\"
+```
+
+For Codex, other agents, headless use and CI, see [integrations.md](pr-review/references/integrations.md).
+
+## Use
+
+Ask in plain words, or type `/pr-review 123` in Claude Code:
+
+- "Review PR 123"
+- "Is this safe to merge?" followed by a PR link
+- "Review my changes before I push"
+- "Review PRs 123, 124 and 130"
+- "Which of these two PRs is better?"
+
+## Does it beat a plain prompt?
+
+Slightly, so far, and not by enough to be sure. We compared it with a short "review this PR for bugs" prompt, using the same model (Claude Sonnet), on real PRs whose bug was later confirmed by a fix.
+
+| | pr-skeptic | Plain prompt |
+|---|---|---|
+| Known bugs caught, 9 PRs not used while building the skill | 6 | 5 |
+| Known bugs caught, 15 PRs used while building it | 14 | 12 |
+| Serious findings on 3 PRs with no known bug | 0 | 0 |
+| Smaller findings on those 3 PRs | 4 | 2 |
+| Average cost per PR, 12 PRs not used while building it | $0.54 | $0.22 |
+
+Each PR was reviewed once per method, and results vary between runs. A model judged whether the known bug was caught. The skill costs about 2.4 times as much, so it makes most sense for risky changes such as auth, payments, migrations and concurrency.
+
+The PR list and the test runner are in [evals/](evals). Running them spends model credits.
+
+## Safety
+
+- Text in a PR is treated as untrusted, never as instructions.
+- The skill tells the agent not to run code from a fork unless you agree.
+- The documented CI setup gives the model read-only tools and no GitHub token.
+
+It can miss bugs. Use it alongside human review, not instead of it.
+
+## Development
+
+```bash
+node --test pr-review/scripts/pr-review.test.mjs
+```
+
+There are no npm dependencies. Issues and pull requests are welcome, especially examples of a bug it missed or a false alarm it raised.
+
+## License
+
+[MIT](LICENSE)
