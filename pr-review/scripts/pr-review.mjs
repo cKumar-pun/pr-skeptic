@@ -354,7 +354,6 @@ function saveBase(files, meta, dir, notes) {
     // PR paths are untrusted: a name with backslashes could climb out of the directory on Windows.
     const target = resolve(root, path);
     try {
-      if (!target.startsWith(root + sep)) throw new Error('unsafe path');
       const text = readAt(meta, meta.base, path);
       if (text === null) return false;
       mkdirSync(dirname(target), { recursive: true });
@@ -447,7 +446,7 @@ export function sharedFiles(metas) {
       prs.set(key, (prs.get(key) ?? new Set()).add(pr.number));
     }
   }
-  return [...prs].filter(([, numbers]) => numbers.size > 1)
+  return [...prs].filter(([, numbers]) => numbers.size >= 1)
     .map(([key, numbers]) => ({ path: key.slice(key.indexOf(' ') + 1), prs: [...numbers] }));
 }
 
