@@ -62,7 +62,7 @@ At finding bugs, not clearly. We compared it with a short "review this PR for bu
 
 Each PR was reviewed once per method, and results vary between runs. A model judged whether the known bug was caught. The skill costs about 2.4 times as much, so it makes most sense for risky changes such as auth, payments, migrations and concurrency.
 
-The extra pass followed each change through the rest of the repository. On those 8 PRs it raised the cost to about 4.5 times the plain prompt and found no known bug that the first pass had not already listed, so we removed it.
+The extra pass followed each change through the rest of the repository. On those 8 PRs it raised the cost to about 4 times the plain prompt and found no known bug that the first pass had not already listed, so we removed it.
 
 What the skill adds over a plain prompt is the rest: quotes checked against the code, reasons for rejected suspects, several PRs in one go, re-checks, and comments placed on the right lines.
 
