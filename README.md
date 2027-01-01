@@ -6,6 +6,21 @@ Small changes to ordinary files get one quick pass. Anything bigger, or touching
 
 **Status: early version.** Reviewing is tested on real pull requests. Posting is tested on [one small test PR](https://github.com/cKumar-pun/pr-skeptic/pull/1), where you can see what a posted review looks like. The GitHub Actions workflow has not been run yet, so try it on a test repo first.
 
+## Example
+
+This is a comment it posted on [a test PR](https://github.com/cKumar-pun/pr-skeptic/pull/1) where we had planted two bugs. It found both.
+
+> **[high] Path traversal check removed when saving old file versions**
+>
+> `path` comes from the PR diff, and the check that `target` stays inside `base/` is gone. On Windows, a name such as `..\..\x`, committed from Linux, resolves outside that directory. If that file is already in the base commit and a PR modifies, renames or deletes it, `context` writes its contents to the location the name chooses, possibly overwriting a file. Restore the check before reading and writing.
+>
+> ```suggestion
+>       if (!target.startsWith(root + sep)) throw new Error('unsafe path');
+>       const text = readAt(meta, meta.base, path);
+> ```
+>
+> <sub>Evidence: `pr-review/scripts/pr-review.mjs:355`, `pr-review/scripts/pr-review.mjs:360`, `pr-review/scripts/pr-review.mjs:369`</sub>
+
 ## What you get
 
 - A merge verdict: ready, fix first, or needs a decision
@@ -19,7 +34,23 @@ Small changes to ordinary files get one quick pass. Anything bigger, or touching
 
 You need git and Node 18.3 or newer. Reviewing GitHub PRs also needs the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`.
 
-For Claude Code on macOS, Linux or Git Bash:
+In Claude Code, type:
+
+```
+/plugin install pr-skeptic --marketplace cKumar-pun/pr-skeptic
+```
+
+On Claude Code older than 2.1.275, use two steps:
+
+```
+/plugin marketplace add cKumar-pun/pr-skeptic
+/plugin install pr-skeptic@pr-skeptic
+```
+
+<details>
+<summary>Install by copying the folder instead</summary>
+
+On macOS, Linux or Git Bash:
 
 ```bash
 git clone https://github.com/cKumar-pun/pr-skeptic.git
@@ -35,11 +66,13 @@ New-Item -ItemType Directory -Force "$HOME\.claude\skills"
 Copy-Item -Recurse -Force pr-skeptic\pr-review "$HOME\.claude\skills\"
 ```
 
+</details>
+
 For Codex, other agents, headless use and CI, see [integrations.md](pr-review/references/integrations.md).
 
 ## Use
 
-Ask in plain words, or type `/pr-review 123` in Claude Code:
+Ask in plain words, or type `/pr-skeptic:pr-review 123` in Claude Code (`/pr-review 123` if you copied the folder):
 
 - "Review PR 123"
 - "Is this safe to merge?" followed by a PR link

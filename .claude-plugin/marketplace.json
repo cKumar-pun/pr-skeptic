@@ -1,0 +1,16 @@
+{
+  "name": "pr-skeptic",
+  "description": "A pull request review skill that doubts its own findings before it shows them to you",
+  "owner": { "name": "cKumar-pun" },
+  "plugins": [
+    {
+      "name": "pr-skeptic",
+      "description": "Reviews pull requests and local changes, and backs every finding with a quote a script checks against the code",
+      "source": "./",
+      "strict": false,
+      "skills": ["./pr-review"],
+      "homepage": "https://github.com/cKumar-pun/pr-skeptic",
+      "license": "MIT"
+    }
+  ]
+}
