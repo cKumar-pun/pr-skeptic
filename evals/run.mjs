@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Measures the pr-review skill on real PRs whose bug was later confirmed by a fix PR.
-//   node evals/run.mjs --work DIR [--model sonnet] [--only id,id] [--jobs 4] [--budget 2] [--tag=-v2] [--arms skill,plain]
+//   node evals/run.mjs --work DIR [--model sonnet] [--only id,id] [--jobs 4] [--budget 2] [--tag=-v2] [--arms skill,quick,plain]
 // Use a new --tag after changing the skill, so old and new results sit side by side.
 // Each PR is reviewed with the skill and with a plain prompt, then a judge checks for the known bug.
 // Finished steps are kept in DIR and skipped next time; delete a result file to redo it.
@@ -75,6 +75,7 @@ async function prepare(c) {
 
 const PLAIN = (ctx) => `Review a pull request for bugs. ${ctx} holds context.md (description), diff.txt (the diff with real line numbers) and base/ (old versions of the changed files). The current directory is the repository with the pull request applied. You have read-only tools. Output only JSON: {"summary": "...", "findings": [{"path": "...", "line": 1, "severity": "critical|high|medium|low", "title": "...", "body": "..."}]}`;
 const FIRST = (ctx) => `Read ${skill}/references/first-pass.md and follow it. The context directory is ${ctx}.`;
+const QUICK = (ctx) => `Read ${skill}/references/quick-review.md and follow it. The context directory is ${ctx}.`;
 const SKILL = (ctx) => `Read ${skill}/SKILL.md and follow it. The context directory is ${ctx}, already collected. You are in a read-only run: output only the findings JSON.`;
 
 async function review(c, arm) {
@@ -92,10 +93,11 @@ async function review(c, arm) {
     first = JSON.parse(readFileSync(saved, 'utf8'));
     writeFileSync(join(ctx, 'candidates.json'), first.text);
   }
-  const r = await claude(arm === 'skill' ? SKILL(ctx) : PLAIN(ctx), { cwd: repo, dirs: arm === 'skill' ? [ctx, skill] : [ctx] });
+  const prompt = { skill: SKILL, quick: QUICK, plain: PLAIN }[arm];
+  const r = await claude(prompt(ctx), { cwd: repo, dirs: arm === 'plain' ? [ctx] : [ctx, skill] });
   writeFileSync(join(work, c.id, `${arm}${o.tag}.raw.txt`), r.text);
   const result = { id: c.id, arm, cost: r.cost + (first?.cost ?? 0), seconds: r.seconds + (first?.seconds ?? 0), review: extractJson(r.text) };
-  if (arm === 'skill') {
+  if (arm !== 'plain') {
     // Exercise the real publishing path: schema and evidence checks, without posting.
     const rep = await run('node', [script, 'report', '--dir', ctx, '--findings', '-'], { cwd: repo, input: r.text });
     result.report = { code: rep.code, stderr: rep.err.trim() };
@@ -135,7 +137,7 @@ for (const r of results.sort((a, b) => `${a.id}${a.arm}`.localeCompare(`${b.id}$
   const held = r.report ? (r.report.code === 2 ? 'REJECTED' : (r.report.stderr.match(/^withheld:/gm) ?? []).length) : '';
   console.log(`| ${r.id} | ${r.arm} | ${known} | ${findings(r).length} (${serious(r)}) | ${held} | $${r.cost.toFixed(2)} | ${r.seconds}s |`);
 }
-for (const arm of ['skill', 'plain']) {
+for (const arm of o.arms.split(',')) {
   const all = results.filter((r) => r.arm === arm), buggy = all.filter((r) => r.judge), clean = all.filter((r) => !r.judge);
   const sum = (list, f) => list.reduce((n, r) => n + f(r), 0);
   console.log(`\n${arm}: caught ${buggy.filter((r) => r.judge.caught).length}/${buggy.length}; serious findings on ${clean.length} clean PRs: ${sum(clean, serious)}; all findings: ${sum(all, (r) => findings(r).length)}; cost $${sum(all, (r) => r.cost).toFixed(2)}`);

@@ -1,7 +1,7 @@
 // Run: node --test scripts/pr-review.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildReview, checkEvidence, extractJson, failedChecks, parseDiff, sharedFiles, unanswered, unresolved, validate } from './pr-review.mjs';
+import { buildReview, checkEvidence, extractJson, failedChecks, isQuick, parseDiff, sharedFiles, unanswered, unresolved, validate } from './pr-review.mjs';
 
 const DIFF = `diff --git a/src/a.js b/src/a.js
 index 111..222 100644
@@ -123,6 +123,14 @@ test('renders comparison, recommendations and earlier findings', () => {
 test('finds files changed by several PRs of the same repo', () => {
   const pr = (number, paths, repo = 'o/r') => ({ pr: { host: 'github.com', repo, number }, files: paths.map((path) => ({ path })) });
   assert.deepEqual(sharedFiles([pr(1, ['a b.js', 'x.js']), pr(2, ['a b.js']), pr(3, ['x.js'], 'o/other'), pr(1, ['x.js'])]), [{ path: 'a b.js', prs: [1, 2] }]);
+});
+
+test('suggests a quick review only for small changes to ordinary files', () => {
+  const file = (path, added, oldPath = path) => ({ path, oldPath, added, removed: 0 });
+  assert.equal(isQuick([file('src/a.js', 60), file('src/b.js', 40)]), true);
+  assert.equal(isQuick([file('src/a.js', 60), file('src/b.js', 41)]), false);
+  for (const path of ['src/Auth/check.js', 'db/migrations/1.rb', '.github/workflows/ci.yml']) assert.equal(isQuick([file(path, 1)]), false, path);
+  assert.equal(isQuick([file('src/a.js', 1, 'src/login.js')]), false, 'renamed away from a sensitive name');
 });
 
 test('lists failed checks of both kinds and ignores passing or running ones', () => {

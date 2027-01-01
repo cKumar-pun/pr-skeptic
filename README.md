@@ -2,7 +2,7 @@
 
 A pull request review skill for AI coding agents that doubts its own findings before it shows them to you.
 
-It works in two passes. The first lists everything that looks wrong. The second tries to disprove each item against the code. What survives must quote the real lines that prove it, and a script checks that those lines exist. A finding with a made-up quote is held back.
+Small changes to ordinary files get one quick pass. Anything bigger, or touching files such as login, payments, migrations or CI, gets two. The first lists everything that looks wrong. The second tries to disprove each item against the code. In both kinds of review, every finding must quote the real lines that prove it, and a script checks that those lines exist. A finding with a made-up quote is held back.
 
 **Status: early version.** Reviewing is tested on real pull requests. Posting is tested on [one small test PR](https://github.com/cKumar-pun/pr-skeptic/pull/1), where you can see what a posted review looks like. The GitHub Actions workflow has not been run yet, so try it on a test repo first.
 
@@ -60,7 +60,16 @@ At finding bugs, not clearly. We compared it with a short "review this PR for bu
 | Smaller findings on those 3 PRs | 4 | 2 |
 | Average cost per PR, first 12 unused PRs | $0.54 | $0.22 |
 
-Each PR was reviewed once per method, and results vary between runs. A model judged whether the known bug was caught. The skill costs about 2.4 times as much, so it makes most sense for risky changes such as auth, payments, migrations and concurrency.
+Those are full, two-pass reviews. The quick review was tested on the 20 PRs above with at most 100 changed lines:
+
+| | Quick | Full | Plain prompt |
+|---|---|---|---|
+| Known bugs caught, of 14 | 13 | 13 | 13 |
+| Average cost per PR | $0.13 | $0.33 | $0.12 |
+
+The 100-line limit was chosen using these same PRs, so expect it to do a little worse on others. A few of the full reviews there included the extra pass described below; its cost is left out.
+
+Each PR was reviewed once per method, and results vary between runs. A model judged whether the known bug was caught. A full review costs about 2.4 times as much, so it makes most sense for risky changes such as auth, payments, migrations and concurrency.
 
 The extra pass followed each change through the rest of the repository. On those 8 PRs it raised the cost to about 4 times the plain prompt and found no known bug that the first pass had not already listed, so we removed it.
 

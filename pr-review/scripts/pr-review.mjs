@@ -13,6 +13,9 @@ const MARKER = '<!-- pr-review-skill -->';
 const VERDICTS = { ready: 'No blocking problems found', 'fix-first': 'Fix before merging', 'needs-decision': 'Needs a decision from a person' };
 const MAX_CI_LOGS = 6;
 const MAX_BASE_FILES = 100;
+// In our tests a second pass on changes this small cost more than the first and found no extra known bug.
+const QUICK_LINES = 100;
+const SENSITIVE = /auth|login|session|permission|access|secret|token|crypt|password|payment|billing|invoice|migrat|schema|\.sql$|^\.github\/|docker|terraform|deploy/i;
 const RULE_FILES = ['AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'REVIEW.md'];
 
 const USAGE = `Usage:
@@ -438,6 +441,12 @@ function contextMarkdown(meta, files, rules, { view, issues = [], inline = [], f
   return out.join('\n');
 }
 
+// Whether one pass is enough: a small change that touches nothing sensitive, going by file names.
+export function isQuick(files) {
+  return files.reduce((n, f) => n + f.added + f.removed, 0) <= QUICK_LINES
+    && !files.some((f) => SENSITIVE.test(f.path) || SENSITIVE.test(f.oldPath ?? ''));
+}
+
 // Files changed by more than one of the collected PRs, where merging one can break another.
 export function sharedFiles(metas) {
   const prs = new Map();
@@ -489,6 +498,8 @@ function context(target, opts, many = false) {
   }
   const files = parseDiff(data.diff);
   if (!files.length) throw new Error('nothing to review: the diff is empty');
+  // Only the full review checks whether earlier findings were fixed.
+  meta.quick = isQuick(files) && !data.inline?.some((c) => c.body.includes(MARKER));
   meta.files = files.map(({ path, right, left }) => ({ path, right, left }));
   const name = meta.pr ? `${meta.pr.repo}-${meta.pr.number}`.replaceAll('/', '-') : `local-${meta.head.slice(0, 12)}`;
   const dir = resolve(opts.out && !many ? opts.out : join(opts.out ?? join(tmpdir(), 'pr-review'), name));
@@ -500,7 +511,7 @@ function context(target, opts, many = false) {
   writeFileSync(join(dir, 'diff.txt'), files.map((f) => `===== ${f.path}\n${f.lines.join('\n')}\n`).join('\n'));
   writeFileSync(join(dir, 'meta.json'), JSON.stringify(meta));
   const sum = (k) => files.reduce((n, f) => n + f[k], 0);
-  console.log(`${dir}\n${files.length} files, +${sum('added')} -${sum('removed')}`);
+  console.log(`${dir}\n${files.length} files, +${sum('added')} -${sum('removed')}\nreview: ${meta.quick ? 'quick' : 'full'}`);
   for (const n of data.notes) console.log(`note: ${n}`);
   return meta;
 }

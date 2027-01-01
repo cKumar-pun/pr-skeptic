@@ -19,21 +19,23 @@ When asked to review a pull request or a diff, read tools/pr-review/SKILL.md and
 
 Interactive, in Claude Code: `/pr-review 123`. In Codex, mention the skill: `$pr-review 123`.
 
-Headless, the script collects, the model runs twice (list suspects, then judge them), and the script checks and posts. The model only reads.
+Headless, the script collects, the model reviews, and the script checks and posts. A small change to ordinary files gets one model run; anything else gets two (list suspects, then judge them). The script decides and records it in `meta.json`. The model only reads.
 
 ```bash
 S=~/.claude/skills/pr-review
 D=$(mktemp -d)
 node $S/scripts/pr-review.mjs context 123 --out "$D"
 
+QUICK="Read $S/references/quick-review.md and follow it. The context directory is $D."
 FIRST="Read $S/references/first-pass.md and follow it. The context directory is $D."
 PROMPT="Read $S/SKILL.md and follow it. The context directory is $D, already collected. You are in a read-only run: output only the findings JSON."
 
 # Claude Code
 ask() { claude -p "$1" --restricted --safe-mode --strict-mcp-config --tools "Read,Grep,Glob" --add-dir "$S" "$D" < /dev/null; }
-ask "$FIRST" > "$D/candidates.json" && ask "$PROMPT" > "$D/findings.json"
+if grep -q '"quick":true' "$D/meta.json"; then ask "$QUICK" > "$D/findings.json"
+else ask "$FIRST" > "$D/candidates.json" && ask "$PROMPT" > "$D/findings.json"; fi
 
-# or Codex
+# or Codex (the full review; for a quick one, run only "$QUICK" with -o "$D/findings.json")
 codex exec --sandbox read-only -o "$D/candidates.json" "$FIRST" < /dev/null
 codex exec --sandbox read-only -o "$D/findings.json" "$PROMPT" < /dev/null
 
@@ -102,6 +104,10 @@ jobs:
         run: |
           npm install -g @anthropic-ai/claude-code
           ask() { claude -p "$1" --restricted --safe-mode --strict-mcp-config --tools "Read,Grep,Glob" --max-budget-usd 3 --add-dir "$S" "$D" < /dev/null; }
+          if grep -q '"quick":true' "$D/meta.json"; then
+            ask "Read $S/references/quick-review.md and follow it. The context directory is $D." > "$D/findings.json"
+            exit
+          fi
           ask "Read $S/references/first-pass.md and follow it. The context directory is $D." > "$D/candidates.json"
           ask "Read $S/SKILL.md and follow it. The context directory is $D, already collected. You are in a read-only run: output only the findings JSON." > "$D/findings.json"
       - name: Post
