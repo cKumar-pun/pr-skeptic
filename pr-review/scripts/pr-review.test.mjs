@@ -1,7 +1,7 @@
 // Run: node --test scripts/pr-review.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildReview, checkEvidence, extractJson, failedChecks, isQuick, parseDiff, sharedFiles, unanswered, unresolved, validate } from './pr-review.mjs';
+import { attachProofs, buildReview, checkEvidence, extractJson, failedChecks, isQuick, parseDiff, rulePaths, sharedFiles, unanswered, unresolved, validate } from './pr-review.mjs';
 
 const DIFF = `diff --git a/src/a.js b/src/a.js
 index 111..222 100644
@@ -131,6 +131,21 @@ test('suggests a quick review only for small changes to ordinary files', () => {
   assert.equal(isQuick([file('src/a.js', 60), file('src/b.js', 41)]), false);
   for (const path of ['src/Auth/check.js', 'db/migrations/1.rb', '.github/workflows/ci.yml']) assert.equal(isQuick([file(path, 1)]), false, path);
   assert.equal(isQuick([file('src/a.js', 1, 'src/login.js')]), false, 'renamed away from a sensitive name');
+});
+
+test('keeps a proof only when the recorded run failed', () => {
+  const runs = [{ command: 'npm test -- a', exitCode: 1 }, { command: 'npm test -- b', exitCode: 0 }];
+  const { checked, refused } = attachProofs([finding({ proof: 1 }), finding({ proof: 2 }), finding({ proof: 3 }), finding()], runs);
+  assert.deepEqual(checked.map((f) => f.proof), ['npm test -- a', undefined, undefined, undefined]);
+  assert.deepEqual(refused.map((r) => r.why), ['run 2 did not fail', 'run 3 was never recorded']);
+  assert.match(build([checked[0]]).comments[0].body, /Reproduced\*\* with a failing test: `npm test -- a`/);
+  assert.doesNotMatch(build([checked[1]]).comments[0].body, /Reproduced/);
+  assert.throws(() => validate({ verdict: 'ready', summary: 'S', findings: [finding({ proof: 'yes' })] }), /proof/);
+});
+
+test('finds rule files only in the folders above a change', () => {
+  const listed = ['CLAUDE.md', 'web/AGENTS.md', 'web/ui/CLAUDE.md', 'web2/CLAUDE.md', 'api/CLAUDE.md', 'web/NOTES.md', 'web/ui/a.js'];
+  assert.deepEqual(rulePaths(listed, ['web/ui/a.js']), ['CLAUDE.md', 'web/AGENTS.md', 'web/ui/CLAUDE.md']);
 });
 
 test('lists failed checks of both kinds and ignores passing or running ones', () => {

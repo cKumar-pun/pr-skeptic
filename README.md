@@ -27,7 +27,9 @@ This is a comment it posted on [a test PR](https://github.com/cKumar-pun/pr-skep
 - Findings by severity, each with what triggers it, what goes wrong and how to fix it
 - A before and after comparison of behaviour, and up to three recommendations
 - Reviews of several PRs at once, with a check for PRs that affect each other and a merge order
-- Re-checks of earlier findings after fixes
+- Re-checks of earlier findings after fixes, with the rest of the review focused on what changed since last time
+- Your repo's own rules applied, including `AGENTS.md` or `CLAUDE.md` files that cover only one folder
+- For your own code, a failing test that shows the bug, where that is practical. The script runs the test and records the result, so the agent can't claim a failure that didn't happen. It can't tell why a test failed, so read the test too.
 - Inline comments on GitHub, only when you ask. It never approves or blocks a PR.
 
 ## Install
@@ -107,6 +109,8 @@ Each PR was reviewed once per method, and results vary between runs. A model jud
 The extra pass followed each change through the rest of the repository. On those 8 PRs it raised the cost to about 4 times the plain prompt and found no known bug that the first pass had not already listed, so we removed it.
 
 What the skill adds over a plain prompt is the rest: quotes checked against the code, reasons for rejected suspects, several PRs in one go, re-checks, and comments placed on the right lines.
+
+Folder rules, focused re-reviews and failing tests were added after these measurements. We checked that each one works, but not whether they help find more bugs.
 
 The PR list and the test runner are in [evals/](evals). Running them spends model credits.
 
