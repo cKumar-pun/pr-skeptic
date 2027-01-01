@@ -49,17 +49,22 @@ Ask in plain words, or type `/pr-review 123` in Claude Code:
 
 ## Does it beat a plain prompt?
 
-Slightly, so far, and not by enough to be sure. We compared it with a short "review this PR for bugs" prompt, using the same model (Claude Sonnet), on real PRs whose bug was later confirmed by a fix.
+At finding bugs, not clearly. We compared it with a short "review this PR for bugs" prompt, using the same model (Claude Sonnet), on real PRs whose bug was later confirmed by a fix.
 
 | | pr-skeptic | Plain prompt |
 |---|---|---|
 | Known bugs caught, 9 PRs not used while building the skill | 6 | 5 |
+| Known bugs caught, 8 more unused PRs, skill with an extra pass (see below) | 6 | 6 |
 | Known bugs caught, 15 PRs used while building it | 14 | 12 |
-| Serious findings on 3 PRs with no known bug | 0 | 0 |
+| Serious findings on 3 unused PRs with no known bug | 0 | 0 |
 | Smaller findings on those 3 PRs | 4 | 2 |
-| Average cost per PR, 12 PRs not used while building it | $0.54 | $0.22 |
+| Average cost per PR, first 12 unused PRs | $0.54 | $0.22 |
 
 Each PR was reviewed once per method, and results vary between runs. A model judged whether the known bug was caught. The skill costs about 2.4 times as much, so it makes most sense for risky changes such as auth, payments, migrations and concurrency.
+
+The extra pass followed each change through the rest of the repository. On those 8 PRs it raised the cost to about 4.5 times the plain prompt and found no known bug that the first pass had not already listed, so we removed it.
+
+What the skill adds over a plain prompt is the rest: quotes checked against the code, reasons for rejected suspects, several PRs in one go, re-checks, and comments placed on the right lines.
 
 The PR list and the test runner are in [evals/](evals). Running them spends model credits.
 
