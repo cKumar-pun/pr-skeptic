@@ -4,7 +4,7 @@ A pull request review skill for AI coding agents that doubts its own findings be
 
 It works in two passes. The first lists everything that looks wrong. The second tries to disprove each item against the code. What survives must quote the real lines that prove it, and a script checks that those lines exist. A finding with a made-up quote is held back.
 
-**Status: early version.** Reviewing is tested on real pull requests. Posting comments to GitHub and the GitHub Actions workflow have not been tested on a live repo yet, so try those on a test repo first.
+**Status: early version.** Reviewing is tested on real pull requests. Posting is tested on [one small test PR](https://github.com/cKumar-pun/pr-skeptic/pull/1), where you can see what a posted review looks like. The GitHub Actions workflow has not been run yet, so try it on a test repo first.
 
 ## What you get
 
