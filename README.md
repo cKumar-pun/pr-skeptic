@@ -29,7 +29,7 @@ This is a comment it posted on [a test PR](https://github.com/cKumar-pun/pr-skep
 - Reviews of several PRs at once, with a check for PRs that affect each other and a merge order
 - Re-checks of earlier findings after fixes, with the rest of the review focused on what changed since last time
 - Your repo's own rules applied, including `AGENTS.md` or `CLAUDE.md` files that cover only one folder
-- For your own code, a failing test that shows the bug, where that is practical. The script runs the test and records the result, so the agent can't claim a failure that didn't happen. It can't tell why a test failed, so read the test too.
+- For your own code, a failing test that shows the bug, where that is practical. The script runs the test, records the result, and drops the claim if that run didn't fail. It can't tell why a test failed, so read the test too.
 - Inline comments on GitHub, only when you ask. It never approves or blocks a PR.
 
 ## Install

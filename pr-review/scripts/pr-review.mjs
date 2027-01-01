@@ -593,7 +593,7 @@ function context(target, opts, many = false) {
   return meta;
 }
 
-// The command comes from the reviewer, who already has a shell; this only makes the result impossible to misreport.
+// The command comes from the reviewer, who already has a shell; this guards against a result misreported by mistake, not against forgery.
 function prove(command, opts) {
   if (!opts.dir || !opts.in || !command) throw new Error('usage: prove --dir DIR --in COPY "COMMAND"');
   const r = spawnSync(command, { cwd: opts.in, shell: true, encoding: 'utf8', timeout: PROOF_TIMEOUT, maxBuffer: 64 * 1024 * 1024 });
