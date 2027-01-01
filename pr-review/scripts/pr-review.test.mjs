@@ -138,6 +138,9 @@ test('keeps a proof only when the recorded run failed', () => {
   const { checked, refused } = attachProofs([finding({ proof: 1 }), finding({ proof: 2 }), finding({ proof: 3 }), finding()], runs);
   assert.deepEqual(checked.map((f) => f.proof), ['npm test -- a', undefined, undefined, undefined]);
   assert.deepEqual(refused.map((r) => r.why), ['run 2 did not fail', 'run 3 was never recorded']);
+  const shared = attachProofs([finding({ proof: 1 }), finding({ proof: 1 })], runs);
+  assert.deepEqual(shared.checked.map((f) => f.proof), [undefined, undefined]);
+  assert.match(shared.refused[0].why, /several findings/);
   assert.match(build([checked[0]]).comments[0].body, /Reproduced\*\* with a failing test: `npm test -- a`/);
   assert.doesNotMatch(build([checked[1]]).comments[0].body, /Reproduced/);
   assert.throws(() => validate({ verdict: 'ready', summary: 'S', findings: [finding({ proof: 'yes' })] }), /proof/);

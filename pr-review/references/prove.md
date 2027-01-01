@@ -10,7 +10,7 @@ Skip it too when a proof would need real accounts, paid services, production dat
 
 1. **Work in a copy**, never in the user's checkout. `git worktree add --detach COPY <head>` gives a clean one. For uncommitted work, save `git diff --binary HEAD` to a file and apply it there with `git apply`. Use the dependencies the project already has; ask before installing any.
 2. **Write the smallest test** that triggers the bug, in the project's own test framework, next to similar tests. It must check the right behaviour, so it fails now and will pass once the bug is fixed.
-3. **Run only that test** through the script, which records the result:
+3. **Run only that test** through the script, which records the result. Use a separate run for each finding, since one failing test in a shared run would seem to prove them all:
 
    ```bash
    node <skill>/scripts/pr-review.mjs prove --dir DIR --in COPY "npm test -- pay.test.js"

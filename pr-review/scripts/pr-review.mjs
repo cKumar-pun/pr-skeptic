@@ -200,14 +200,16 @@ export function checkEvidence(findings, read) {
   return { kept, withheld };
 }
 
-// Keeps a proof only if the script itself saw that command fail.
+// Keeps a proof only if the script itself saw that command fail. Each finding needs its own run, because one
+// failing test would otherwise vouch for every finding whose test was in the same run.
 export function attachProofs(findings, proofs) {
   const refused = [];
   const checked = findings.map(({ proof, ...f }) => {
     if (proof == null) return f;
     const run = proofs[proof - 1];
-    if (run?.exitCode > 0) return { ...f, proof: run.command };
-    refused.push({ title: f.title, why: run ? `run ${proof} did not fail` : `run ${proof} was never recorded` });
+    const shared = findings.filter((g) => g.proof === proof).length > 1;
+    if (run?.exitCode > 0 && !shared) return { ...f, proof: run.command };
+    refused.push({ title: f.title, why: shared ? `run ${proof} is used by several findings; run each one's test separately` : run ? `run ${proof} did not fail` : `run ${proof} was never recorded` });
     return f;
   });
   return { checked, refused };
